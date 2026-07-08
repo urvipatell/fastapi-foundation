@@ -1,0 +1,60 @@
+# Git
+.git
+.gitignore
+README.md
+CHANGELOG.md
+CONTRIBUTING.md
+LICENSE
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.tox/
+.coverage
+.pytest_cache/
+.hypothesis/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables (use docker-compose env instead)
+.env*
+
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Documentation
+docs/
+*.md
+
+# Tests (optional - remove if you want tests in production image)
+tests/
+test_*.py
+*_test.py
+
+# Development files
+docker-compose*.yml
+Dockerfile*

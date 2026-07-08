@@ -42,6 +42,11 @@ env/
 .env.local
 .env.*.local
 
+# Environment-specific configs (examples only - actual configs should not be committed)
+# .env.development
+# .env.test  
+# .env.production
+
 # Database
 *.db
 *.sqlite

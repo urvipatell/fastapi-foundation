@@ -1,0 +1,107 @@
+name: FastAPI CI/CD
+
+on:
+  push:
+    branches:
+      - develop
+      - test
+      - main
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: foundation
+  CONTAINER_NAME: foundation
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set Environment
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == "develop" ]]; then
+            echo "IMAGE_TAG=develop" >> $GITHUB_ENV
+            echo "HOST=${{ secrets.DEV_HOST }}" >> $GITHUB_ENV
+            echo "USER=${{ secrets.DEV_USER }}" >> $GITHUB_ENV
+            echo "SSH_KEY=${{ secrets.DEV_SSH_KEY }}" >> $GITHUB_ENV
+
+          elif [[ "${GITHUB_REF_NAME}" == "test" ]]; then
+            echo "IMAGE_TAG=test" >> $GITHUB_ENV
+            echo "HOST=${{ secrets.TEST_HOST }}" >> $GITHUB_ENV
+            echo "USER=${{ secrets.TEST_USER }}" >> $GITHUB_ENV
+            echo "SSH_KEY=${{ secrets.TEST_SSH_KEY }}" >> $GITHUB_ENV
+
+          else
+            echo "IMAGE_TAG=latest" >> $GITHUB_ENV
+            echo "HOST=${{ secrets.PROD_HOST }}" >> $GITHUB_ENV
+            echo "USER=${{ secrets.PROD_USER }}" >> $GITHUB_ENV
+            echo "SSH_KEY=${{ secrets.PROD_SSH_KEY }}" >> $GITHUB_ENV
+          fi
+
+      - name: Create .env File
+        run: |
+          cat <<EOF > .env
+          APP_NAME=${{ secrets.APP_NAME }}
+          APP_VERSION=${{ secrets.APP_VERSION }}
+          DEBUG=${{ secrets.DEBUG }}
+          API_PREFIX=${{ secrets.API_PREFIX }}
+          ENVIRONMENT=${{ secrets.ENVIRONMENT }}
+          LOG_LEVEL=${{ secrets.LOG_LEVEL }}
+          DATABASE_URL=${{ secrets.DATABASE_URL }}
+          CORS_ORIGINS=${{ secrets.CORS_ORIGINS }}
+          EOF
+
+      - name: Build Docker Image
+        run: |
+          docker build -t $ECR_REPOSITORY:$IMAGE_TAG .
+
+      - name: Tag Docker Image
+        run: |
+          docker tag $ECR_REPOSITORY:$IMAGE_TAG \
+          ${{ steps.login-ecr.outputs.registry }}/$ECR_REPOSITORY:$IMAGE_TAG
+
+      - name: Push Docker Image
+        run: |
+          docker push \
+          ${{ steps.login-ecr.outputs.registry }}/$ECR_REPOSITORY:$IMAGE_TAG
+
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ env.HOST }}
+          username: ${{ env.USER }}
+          key: ${{ env.SSH_KEY }}
+          script: |
+            cd /home/ec2-user/foundation
+
+            aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin ${{ steps.login-ecr.outputs.registry }}
+
+            cat > .env <<EOF
+            APP_NAME=${{ secrets.APP_NAME }}
+            APP_VERSION=${{ secrets.APP_VERSION }}
+            DEBUG=${{ secrets.DEBUG }}
+            API_PREFIX=${{ secrets.API_PREFIX }}
+            ENVIRONMENT=${{ secrets.ENVIRONMENT }}
+            LOG_LEVEL=${{ secrets.LOG_LEVEL }}
+            DATABASE_URL=${{ secrets.DATABASE_URL }}
+            CORS_ORIGINS=${{ secrets.CORS_ORIGINS }}
+            EOF
+
+            docker pull ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${IMAGE_TAG}
+
+            docker compose down
+            docker compose up -d

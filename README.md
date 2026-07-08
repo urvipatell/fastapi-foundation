@@ -14,6 +14,7 @@ A production-ready FastAPI boilerplate with authentication, role-based access co
 
 ## 🚀 Quick Start
 
+### Option 1: Traditional Setup
 ```bash
 # 1. Clone the repository
 git clone https://github.com/your-username/fastapi-foundation.git
@@ -38,6 +39,18 @@ alembic upgrade head
 python main.py
 ```
 
+### Option 2: Docker Setup (Recommended)
+```bash
+# 1. Clone the repository
+git clone https://github.com/your-username/fastapi-foundation.git
+cd fastapi-foundation
+
+# 2. Start with Docker (includes database)
+docker-compose up --build
+
+# That's it! Everything is ready to use.
+```
+
 **🎉 Your API is now running at http://localhost:8000**
 
 - **Swagger Docs**: http://localhost:8000/docs
@@ -49,6 +62,7 @@ python main.py
 - ✅ **Alembic** - Database migrations
 - ✅ **Pydantic V2** - Data validation
 - ✅ **PostgreSQL** - Production database
+- ✅ **Docker** - Containerized deployment ready
 
 ### Authentication & Authorization
 - ✅ **Role-Based Access Control (RBAC)** - Users and roles management
@@ -69,11 +83,19 @@ python main.py
 - ✅ **Search & Filtering** - Search and filter capabilities
 - ✅ **Soft Delete** - Data retention with soft delete
 
+### DevOps & Deployment
+- ✅ **Docker Support** - Full containerization with Docker Compose
+- ✅ **CI/CD Pipeline** - GitHub Actions with automated deployments
+- ✅ **Multi-Environment** - Development, Test/QA, Production setups
+- ✅ **Health Checks** - Application health monitoring
+- ✅ **Security Scanning** - Automated vulnerability detection
+
 ### Developer Experience
 - ✅ **Hot Reload** - Auto-reload on code changes
 - ✅ **Environment Configuration** - `.env` file support
 - ✅ **Comprehensive Testing** - Test suite included
 - ✅ **Type Hints** - Full type annotation support
+- ✅ **Code Quality Tools** - Linting, formatting, security checks
 
 ---
 
@@ -135,9 +157,260 @@ The API will be available at:
 - **Swagger Docs**: http://localhost:8000/docs
 - **ReDoc**: http://localhost:8000/redoc
 
+## 🌳 Branching Strategy & Deployment
+
+### Branch Structure
+```
+main (production) ← qa (test) ← develop (development)
+```
+
+| Branch | Environment | Purpose | Auto-Deploy |
+|--------|-------------|---------|-------------|
+| `develop` | Development | Feature integration, active development | ✅ |
+| `qa` | Test/QA | Quality assurance, integration testing | ✅ |
+| `main` | Production | Stable, production-ready releases | ✅ |
+
+### Quick Deployment
+```bash
+# Deploy to development
+git push origin develop
+
+# Deploy to test/QA  
+git push origin qa
+
+# Deploy to production
+git push origin main
+```
+
+**📚 Full deployment guide**: [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)
+
 ---
 
-## 📁 Project Structure
+## 🐳 Docker Support
+
+### Development with Docker
+
+**Prerequisites:**
+- Docker Desktop installed
+- Docker Compose included with Docker Desktop
+
+### Option 1: Quick Start with Docker Compose (Recommended)
+
+**Start everything with one command:**
+```bash
+# Clone the repository (if not already done)
+git clone https://github.com/your-username/fastapi-foundation.git
+cd fastapi-foundation
+
+# Start all services (API + PostgreSQL + Redis)
+docker-compose up --build
+
+# Or run in background
+docker-compose up --build -d
+```
+
+**What this gives you:**
+- ✅ FastAPI API at `http://localhost:8000`
+- ✅ PostgreSQL database at `localhost:5432`
+- ✅ Redis cache at `localhost:6379`
+- ✅ Automatic code reloading for development
+- ✅ Database migrations applied automatically
+
+**Stop services:**
+```bash
+docker-compose down
+
+# Stop and remove volumes (reset database)
+docker-compose down -v
+```
+
+### Option 2: Manual Docker Build & Run
+
+**Build the Docker image:**
+```bash
+# Build the image
+docker build -t fastapi-foundation .
+
+# Check image was created
+docker images | grep fastapi-foundation
+```
+
+**Run the container:**
+```bash
+# Run with environment variables
+docker run -d \
+  --name fastapi-foundation \
+  -p 8000:8000 \
+  -e DATABASE_URL=postgresql+psycopg2://user:pass@host:5432/db \
+  -e DEBUG=True \
+  -e LOG_LEVEL=INFO \
+  fastapi-foundation
+
+# Check if running
+docker ps
+```
+
+**View logs:**
+```bash
+docker logs fastapi-foundation
+
+# Follow logs in real-time
+docker logs -f fastapi-foundation
+```
+
+**Stop and remove:**
+```bash
+docker stop fastapi-foundation
+docker rm fastapi-foundation
+```
+
+### Production Deployment with Docker
+
+**For production environments:**
+```bash
+# Use production Docker Compose
+docker-compose -f docker-compose.prod.yml up --build -d
+
+# Or build production image
+docker build -f Dockerfile --target production -t fastapi-foundation:prod .
+```
+
+**Production features:**
+- ✅ Multi-worker Gunicorn server
+- ✅ Non-root user for security
+- ✅ Health checks enabled
+- ✅ Optimized image size
+- ✅ Security scanning ready
+
+### Docker Configuration Files
+
+| File | Purpose |
+|------|---------|
+| `Dockerfile` | Main application container definition |
+| `docker-compose.yml` | Development environment (API + DB + Redis) |
+| `docker-compose.prod.yml` | Production environment setup |
+| `.dockerignore` | Files excluded from Docker build |
+
+### Environment Variables for Docker
+
+**Development (.env):**
+```env
+DATABASE_URL=postgresql+psycopg2://postgres:postgres@db:5432/foundation_db
+REDIS_URL=redis://redis:6379
+DEBUG=True
+LOG_LEVEL=DEBUG
+```
+
+**Production:**
+```env
+DATABASE_URL=postgresql+psycopg2://prod_user:${DB_PASSWORD}@prod-db:5432/foundation_prod
+REDIS_URL=redis://prod-redis:6379
+DEBUG=False
+LOG_LEVEL=WARNING
+SECRET_KEY=${SECRET_KEY}
+```
+
+### Docker Health Checks
+
+**Check application health:**
+```bash
+# View health status
+docker ps
+
+# Manual health check
+docker exec fastapi-foundation curl -f http://localhost:8000/ || echo "Health check failed"
+```
+
+### Docker Volumes & Data Persistence
+
+**Database data:**
+```bash
+# View volumes
+docker volume ls
+
+# Backup database
+docker exec postgres_container pg_dump -U postgres foundation_db > backup.sql
+
+# Restore database
+docker exec -i postgres_container psql -U postgres foundation_db < backup.sql
+```
+
+### Troubleshooting Docker Issues
+
+**Common issues and solutions:**
+
+1. **Port already in use:**
+   ```bash
+   # Find what's using port 8000
+   netstat -ano | findstr :8000  # Windows
+   lsof -i :8000                 # Linux/Mac
+   
+   # Use different port
+   docker run -p 8001:8000 fastapi-foundation
+   ```
+
+2. **Database connection failed:**
+   ```bash
+   # Check if database container is running
+   docker ps | grep postgres
+   
+   # View database logs
+   docker logs fastapi_foundation_db
+   
+   # Test database connection
+   docker exec -it fastapi_foundation_db psql -U postgres -d foundation_db
+   ```
+
+3. **Image build fails:**
+   ```bash
+   # Build with no cache
+   docker build --no-cache -t fastapi-foundation .
+   
+   # Build with verbose output
+   docker build --progress=plain -t fastapi-foundation .
+   ```
+
+4. **Container won't start:**
+   ```bash
+   # Check container logs
+   docker logs fastapi-foundation
+   
+   # Run interactively for debugging
+   docker run -it fastapi-foundation /bin/bash
+   ```
+
+### Advanced Docker Usage
+
+**Multi-stage builds:**
+```dockerfile
+# Development stage
+FROM python:3.11-slim as development
+# ... development setup
+
+# Production stage  
+FROM python:3.11-slim as production
+# ... production optimizations
+```
+
+**Docker Compose overrides:**
+```bash
+# Use override file for local customization
+# docker-compose.override.yml
+version: '3.8'
+services:
+  web:
+    volumes:
+      - .:/app  # Mount local code for development
+```
+
+**Container orchestration:**
+```bash
+# Scale the application
+docker-compose up --scale web=3
+
+# View scaled containers
+docker-compose ps
+```
 
 ```
 Foundation/
