@@ -901,34 +901,6 @@ alembic upgrade head
 uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True)
 ```
 
----
-
-## 📞 Support
-
-For issues and questions:
-1. Check [documentation](#-documentation)
-2. Review [troubleshooting](#-troubleshooting)
-3. Check existing issues/discussions
-
----
-
-## ✨ What's Next?
-
-After setting up this boilerplate, consider adding:
-
-1. **JWT Authentication** - Full token-based auth
-2. **Email Service** - Email verification and password reset
-3. **File Upload** - Profile pictures, documents
-4. **Caching** - Redis integration
-5. **Background Tasks** - Celery/RQ for async tasks
-6. **API Versioning** - Better version management
-7. **Rate Limiting** - Request throttling
-8. **Webhooks** - Event notifications
-9. **Admin Panel** - Web-based administration
-10. **Documentation** - More detailed API docs
-
----
-
 **Happy Coding! 🚀**
 
 Built with ❤️ using FastAPI
